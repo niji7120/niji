@@ -675,6 +675,12 @@ body.light-theme :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal)
 :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-empty{text-align:center;color:var(--text-muted);font-size:.95rem;line-height:1.7;padding:18px 0}
 :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-sel{margin-bottom:12px;padding:12px 14px;border:1.5px solid var(--accent2);border-radius:14px;background:var(--emerald-soft);font-size:.92rem;line-height:1.7;color:var(--text)}
 :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-sel-x{margin-left:8px;min-height:36px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:.84rem;font-weight:700;cursor:pointer;font-family:inherit}
+:is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+:is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-quick-lbl{grid-column:1/-1;font-size:.82rem;font-weight:800;color:var(--text-muted);margin:4px 0 -2px}
+:is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q{min-height:52px;padding:10px 6px;border:0;border-radius:12px;font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer;line-height:1.3}
+:is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q:active{transform:scale(.97)}
+:is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q-sms{background:linear-gradient(135deg,#ddb96e,#c9a961 55%,#a9822f);color:#16241c}
+:is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q-kakao{background:#FEE500;color:#3c1e1e}
 </style>
 </head>
 <body>
@@ -2218,7 +2224,7 @@ body.light-theme :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal)
     <div class="modal-header rv-head">
       <div>
         <span class="modal-title">📋 예약 목록 · 접수/완료 문자</span>
-        <div class="rv-sub">손님 칸의 <b>📩 접수</b> 또는 <b>✅ 완료</b> 버튼만 누르세요. 이름·번호·문구가 <b>자동</b>으로 채워져요.</div>
+        <div class="rv-sub">손님 칸의 <b>문자·카톡 버튼</b> 하나만 누르면 이미지가 만들어져요. 공유창이 뜨면 <b>문자(또는 카톡) 앱 → 손님</b>을 고르세요. 이름·문구는 <b>자동</b>이에요.</div>
       </div>
       <button class="modal-close" onclick="closeModal('workDoneReplyModal')" aria-label="닫기">✕</button>
     </div>
@@ -3598,18 +3604,21 @@ function wdRenderList(){
     var sel=(_wdSelId===x.id);
     var ackDone=!!x.ackAt;
     var badges=rvBadge(locker?"📦 보관함":"🏬 매장","var(--accent2)")+(ackDone?rvBadge("✔ 접수문자 보냄","#8a998f"):"");
+    var q=function(type,via,label){return '<button type="button" class="rv-q rv-q-'+(via==="sms"?"sms":"kakao")+'" data-id="'+x.id+'" onclick="wdQuick(this.dataset.id,\''+type+'\',\''+via+'\')">'+label+'</button>'};
+    var quick='<div class="rv-quick">'
+      +(done?'':'<div class="rv-quick-lbl">① 접수 안내'+(ackDone?' (보냄 ✔ · 다시 보내기)':'')+'</div>'+q("ack","sms","📱 접수 문자")+q("ack","kakao","💬 접수 카톡"))
+      +'<div class="rv-quick-lbl">'+(done?'완료 안내 다시 보내기':'② 작업 완료 (보내면 자동 완료)')+'</div>'
+      +q("done","sms","📱 완료 문자")+q("done","kakao","💬 완료 카톡")+'</div>';
     var btns=done
-      ?'<button type="button" class="rv-btn rv-btn-main" data-id="'+x.id+'" onclick="wdPick(this.dataset.id,\'done\')">✅ 완료 문자 다시</button>'
-       +'<button type="button" class="rv-btn" data-id="'+x.id+'" onclick="wdSetStatus(this.dataset.id,false)">↩️ 진행 중으로</button>'
-      :'<button type="button" class="rv-btn" style="'+(ackDone?'opacity:.7;':'border-color:var(--accent2);color:var(--accent2);')+'" data-id="'+x.id+'" onclick="wdPick(this.dataset.id,\'ack\')">📩 접수'+(ackDone?' 다시':'')+'</button>'
-       +'<button type="button" class="rv-btn rv-btn-main" data-id="'+x.id+'" onclick="wdPick(this.dataset.id,\'done\')">✅ 완료</button>';
+      ?'<button type="button" class="rv-btn" data-id="'+x.id+'" onclick="wdSetStatus(this.dataset.id,false)">↩️ 진행 중으로</button>'
+      :'<button type="button" class="rv-btn" data-id="'+x.id+'" onclick="wdPick(this.dataset.id,\''+(ackDone?'done':'ack')+'\')">✏️ 고쳐서 보내기</button>';
     return '<div class="rv-item'+(sel?' sel':'')+'">'
       +'<div class="rv-item-top"><b class="rv-item-name">'+escHtml(x.name||"이름 없음")+'</b>'+badges+'</div>'
       +'<div class="rv-item-info">'+(x.phone?'📞 '+escHtml(x.phone)+'<br>':'')+'🎾 '+escHtml(x.racket||"")+(x.stringInfo?'<br>🧵 '+escHtml(x.stringInfo):'')
       +'<br>📅 받고 싶은 날 <b>'+escHtml(wdFmtDay(x.wantDate)||"-")+'</b><br>🕐 접수 '+wdFmtDT(x.createdAt)+(done&&x.doneAt?' · 완료 '+wdFmtDT(x.doneAt):'')+'</div>'
       +'<details class="rv-more"><summary>전체 내용 보기 · 삭제</summary><pre>'+escHtml(x.text||"")+'</pre>'
       +'<button type="button" class="rv-btn rv-btn-del" style="margin-top:8px;" data-id="'+x.id+'" onclick="wdDeleteRes(this.dataset.id)">🗑️ 이 예약 삭제</button></details>'
-      +'<div class="rv-item-actions">'+btns+'</div></div>';
+      +quick+'<div class="rv-item-actions">'+btns+'</div></div>';
   }).join("");
 }
 function wdShowCard(){
@@ -3626,7 +3635,7 @@ function wdBanner(){
     +(_wdType==="ack"?"보내면 <b>'접수문자 보냄'</b> 표시가 돼요":(already?"이미 완료된 예약이에요 (다시 보내기)":"보내면 자동으로 <b>'완료'</b>가 돼요"))
     +' <button type="button" class="rv-sel-x" onclick="wdClearSel()">선택 취소</button>';
 }
-function wdPick(id,type){
+function wdPick(id,type,quiet){
   var x=_wdItems.filter(function(i){return i.id===id})[0];if(!x)return;
   _wdSelId=id;_wdType=type;_wdTpl=0;
   document.getElementById("wdPaste").value="";
@@ -3638,7 +3647,17 @@ function wdPick(id,type){
   document.getElementById("wdPw").value=pw?pw[1]:"712";
   wdPickMethod(locker?"locker":"store");
   document.querySelectorAll("#wdTplChips .reserve-date-chip").forEach(function(b){b.classList.toggle("selected",b.dataset.t==="0")});
-  wdSyncType();wdBanner();wdRefresh(true);wdRenderList();wdShowCard();
+  wdSyncType();wdBanner();wdRefresh(true);
+  if(!quiet){wdRenderList();wdShowCard()}
+}
+/* 손님 칸 버튼 하나로 바로 보내기 (연락처가 이상하면 확인 창을 열어요) */
+function wdQuick(id,type,via){
+  wdPick(id,type,true);
+  if(via==="sms"){
+    var ph=(document.getElementById("wdPhone").value||"").replace(/[^0-9]/g,"");
+    if(!/^01[0-9]{8,9}$/.test(ph)){wdRenderList();wdShowCard();showToast("연락처를 확인해 주세요 (예: 010-1234-5678)");return}
+    wdSendSMS();
+  }else wdSendKakao();
 }
 function wdManual(){
   _wdSelId=null;_wdType="ack";_wdTpl=0;_wdInfo={racket:"",str:"",want:""};
@@ -3677,12 +3696,12 @@ function wdDeleteRes(id){
   });
 }
 /* 보낸 뒤: 접수면 '접수문자 보냄' 표시, 완료면 '완료' 처리 (한 번만) */
-function wdAfterSend(){
-  if(!_wdSelId)return;
-  var id=_wdSelId,type=_wdType;
+function wdAfterSend(sid,stype){
+  var id=sid||_wdSelId,type=stype||_wdType;
+  if(!id)return;
   var x=_wdItems.filter(function(i){return i.id===id})[0]||{};
   var c=document.getElementById("wdSendCard");if(c)c.style.display="none";
-  _wdSelId=null;wdBanner();
+  if(_wdSelId===id){_wdSelId=null;wdBanner()}
   if(type==="ack")wdSetAck(id,function(){showToast("📩 접수 문자 보냄 표시했어요")});
   else if(x.status!=="done")wdSetStatus(id,true,function(){showToast("✅ 완료 처리했어요")});
   else wdRenderList();
@@ -3745,8 +3764,9 @@ function wdSendSMS(){
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
   var oldWay=function(){location.href="sms:"+phone+(ios?"&":"?")+"body="+encodeURIComponent(t)};
   var card=wdBuildCard(t);
-  wdAfterSend();
-  rsvSendAsImage(card,oldWay);
+  var sid=_wdSelId,sty=_wdType;
+  showToast("📤 공유창에서 문자 앱 → 손님을 골라 보내세요");
+  rsvSendAsImage(card,oldWay).then(function(ok){if(ok)wdAfterSend(sid,sty)});
 }
 /* 카카오톡: 이미지가 공유창에 떠요. 카톡 → 손님을 고르세요 */
 function wdSendKakao(){
@@ -3756,8 +3776,9 @@ function wdSendKakao(){
     wdCopy();
   };
   var card=wdBuildCard(t);
-  wdAfterSend();
-  rsvSendAsImage(card,oldWay);
+  var sid=_wdSelId,sty=_wdType;
+  showToast("📤 공유창에서 카카오톡 → 손님을 골라 보내세요");
+  rsvSendAsImage(card,oldWay).then(function(ok){if(ok)wdAfterSend(sid,sty)});
 }
 function wdCopy(){
   var t=wdGetText();if(!t)return;
@@ -4126,7 +4147,22 @@ function rsvDrawCard(data){
       y+=14;
       if(draw){ctx.textAlign="center";ctx.fillStyle="#7d7466";ctx.font="400 16px "+FONT;
         ctx.fillText(data.footer||"예약 요청 내용이에요 · 확인 후 연락드릴게요",W/2,y)}
-      y+=50;
+      y+=26;
+      if(!data.noBank){
+        var bh2=92;
+        if(draw){
+          ctx.fillStyle="#f4ede2";ctx.beginPath();
+          if(ctx.roundRect)ctx.roundRect(PAD,y,W-PAD*2,bh2,14);else ctx.rect(PAD,y,W-PAD*2,bh2);
+          ctx.fill();
+          ctx.textAlign="center";
+          ctx.fillStyle="#8a7f70";ctx.font="500 15px "+FONT;ctx.fillText("입금 계좌",W/2,y+26);
+          ctx.fillStyle="#2b2118";ctx.font="800 22px "+FONT;ctx.fillText("카카오뱅크 3333-26-4122540",W/2,y+55);
+          ctx.fillStyle="#6b6254";ctx.font="500 16px "+FONT;ctx.fillText("예금주 최길희",W/2,y+78);
+          ctx.textAlign="left";
+        }
+        y+=bh2;
+      }
+      y+=46;
       return y;
     }
     var H=800;
@@ -4158,13 +4194,13 @@ function rsvSendAsImage(card,fallbackFn){
   return rsvDrawCard(card).then(function(blob){
     var file=new File([blob],"niji-string-reserve.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      return navigator.share({files:[file]}).catch(function(e){
-        if(e&&e.name==="AbortError")return;
-        rsvShowImagePreview(blob);
+      return navigator.share({files:[file]}).then(function(){return true}).catch(function(e){
+        if(e&&e.name==="AbortError")return false;
+        rsvShowImagePreview(blob);return true;
       });
     }
-    rsvShowImagePreview(blob);
-  }).catch(function(e){console.warn("card fail",e);fallbackFn()});
+    rsvShowImagePreview(blob);return true;
+  }).catch(function(e){console.warn("card fail",e);fallbackFn();return true});
 }
 function sendStringReserveSMS(){
   cpnSendFlow(function(t,card){
