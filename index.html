@@ -681,6 +681,14 @@ body.light-theme :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal)
 :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q:active{transform:scale(.97)}
 :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q-sms{background:linear-gradient(135deg,#ddb96e,#c9a961 55%,#a9822f);color:#16241c}
 :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal) .rv-q-kakao{background:#FEE500;color:#3c1e1e}
+/* 여러 자루 같이 예약 */
+#stringReserveModal .rv-extra{background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--accent2);border-radius:12px;padding:14px;margin:12px 0}
+#stringReserveModal .rv-extra input[type="text"]{background:var(--surface2) !important}
+#stringReserveModal .rv-extra-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#stringReserveModal .rv-extra-title{font-size:1.02rem;font-weight:800;color:var(--text)}
+#stringReserveModal .rv-extra-del{min-height:40px;padding:6px 14px;border-radius:10px;border:1.5px solid rgba(248,113,113,.55);background:transparent;color:#f87171;font-size:.84rem;font-weight:800;font-family:inherit;cursor:pointer}
+#stringReserveModal .rv-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;min-height:54px;margin:12px 0 4px;padding:12px;border:1.5px dashed var(--accent2);border-radius:12px;background:var(--surface);color:var(--accent2);font-size:.98rem;font-weight:800;font-family:inherit;cursor:pointer}
+#stringReserveModal .rv-add:active{transform:scale(.98)}
 </style>
 </head>
 <body>
@@ -2229,6 +2237,17 @@ body.light-theme :is(#stringReserveModal,#workDoneReplyModal,#couponWalletModal)
       <button class="modal-close" onclick="closeModal('workDoneReplyModal')" aria-label="닫기">✕</button>
     </div>
 
+    <section class="rv-card" id="wdPhotoCard">
+      <div class="rv-step"><span class="rv-step-title">🎾 라켓 사진 넣기</span><span class="rv-step-opt">선택 · 저장 안 돼요</span></div>
+      <div class="rv-hint">사진을 넣고 아래에서 손님의 <b>문자·카톡</b>을 누르면, 안내 이미지 <b>안에 사진이 같이</b> 들어가요. 보내고 나면 사진은 자동으로 빠져요.</div>
+      <input type="file" id="wdPhotoInput" accept="image/*" style="display:none" onchange="wdPhotoPick(this)">
+      <button type="button" class="rv-link-btn" id="wdPhotoBtn" onclick="document.getElementById('wdPhotoInput').click()">📷 사진 넣기 (카메라 / 앨범)</button>
+      <div id="wdPhotoPrev" style="display:none;margin-top:10px;text-align:center;">
+        <img id="wdPhotoImg" alt="라켓 사진" style="max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--border);">
+        <button type="button" class="rv-link-btn" style="margin-top:8px;" onclick="wdPhotoClear()">✕ 사진 빼기</button>
+      </div>
+    </section>
+
     <section class="rv-card">
       <div class="rv-step"><span class="rv-num">1</span><span class="rv-step-title">손님 고르기</span><button type="button" class="rv-mini" onclick="wdLoadList()">🔄 새로고침</button></div>
       <div class="rv-chips rv-chips-2" id="wdFilterChips" style="margin-bottom:12px;">
@@ -2369,7 +2388,7 @@ body.light-theme #stringPickerModal .sp-price{color:#8a6a1f}
     </section>
 
     <section class="rv-card">
-      <div class="rv-step"><span class="rv-num">2</span><span class="rv-step-title">라켓</span></div>
+      <div class="rv-step"><span class="rv-num">2</span><span class="rv-step-title" id="rsvTitle2">라켓</span></div>
       <label class="rv-f">
         <span class="rv-l">라켓 브랜드 · 모델 <em class="rv-req">필수</em></span>
         <input id="reserveRacket" type="text" placeholder="예) 윌슨 블레이드 98">
@@ -2381,7 +2400,7 @@ body.light-theme #stringPickerModal .sp-price{color:#8a6a1f}
     </section>
 
     <section class="rv-card">
-      <div class="rv-step"><span class="rv-num">3</span><span class="rv-step-title">스트링</span></div>
+      <div class="rv-step"><span class="rv-num">3</span><span class="rv-step-title" id="rsvTitle3">스트링</span></div>
 
       <label class="rv-switch">
         <span class="rv-switch-text"><b>하이브리드 스트링</b><small>메인(세로)과 크로스(가로)를 다르게 할 때 켜세요</small></span>
@@ -2435,6 +2454,8 @@ body.light-theme #stringPickerModal .sp-price{color:#8a6a1f}
           </label>
         </div>
       </div>
+      <div id="reserveExtraWrap"></div>
+      <button type="button" class="rv-add" onclick="rsvAddRacket()">➕ 라켓 추가하기 (여러 자루 같이 예약)</button>
       <div class="rv-price" id="reservePriceBox" style="display:none;">
         <div class="rv-price-title">💰 예상 금액 (스트링값 + 공임)</div>
         <div id="reservePriceBody"></div>
@@ -3350,7 +3371,7 @@ var _spTarget="reserveString",_spBrand="";
 function spBrandOf(name){var t=String(name||"").trim().split(/\s+/)[0]||"기타";return t}
 function openStringPicker(targetId){
   _spTarget=targetId;_spBrand="";
-  var title=targetId==="reserveMainString"?"메인 스트링 고르기":targetId==="reserveCrossString"?"크로스 스트링 고르기":"스트링 고르기";
+  var title=/^reserveMainString/.test(targetId)?"메인 스트링 고르기":/^reserveCrossString/.test(targetId)?"크로스 스트링 고르기":"스트링 고르기";
   var t=document.getElementById("spTitle");if(t)t.textContent=title;
   var q=document.getElementById("spSearch");if(q)q.value="";
   renderStringPicker();
@@ -3413,27 +3434,107 @@ function _rsvPriceOf(name){
   var p=hit?Number(hit.price)||0:0;
   return p>0?p:null;
 }
-function calcReservePrice(){
-  var g=function(id){var e=document.getElementById(id);return e?e.value.trim():""};
-  var h=document.getElementById("reserveHybrid");
-  var hybrid=!!(h&&h.checked);
-  if(!hybrid){
-    var name=g("reserveString");
-    if(!name)return {state:"empty"};
-    var p=_rsvPriceOf(name);
+/* ===== 🎾 여러 자루 같이 예약 ===== */
+var RSV_MAX_RACKETS=6;
+var _rsvExtraIds=[];
+var _rsvExtraSeq=1;
+function _rsvEl(id){return document.getElementById(id)}
+function _rsvVal(id){var e=document.getElementById(id);return e?e.value.trim():""}
+function rsvGetRackets(){
+  var h=_rsvEl("reserveHybrid");
+  var list=[{no:1,racket:_rsvVal("reserveRacket"),pattern:_rsvVal("reservePattern"),hybrid:!!(h&&h.checked),string:_rsvVal("reserveString"),tension:_rsvVal("reserveTension"),main:_rsvVal("reserveMainString"),mainT:_rsvVal("reserveMainTension"),cross:_rsvVal("reserveCrossString"),crossT:_rsvVal("reserveCrossTension")}];
+  _rsvExtraIds.forEach(function(n,i){
+    var s="_"+n,hh=_rsvEl("reserveHybrid"+s);
+    list.push({no:i+2,racket:_rsvVal("reserveRacket"+s),pattern:_rsvVal("reservePattern"+s),hybrid:!!(hh&&hh.checked),string:_rsvVal("reserveString"+s),tension:_rsvVal("reserveTension"+s),main:_rsvVal("reserveMainString"+s),mainT:_rsvVal("reserveMainTension"+s),cross:_rsvVal("reserveCrossString"+s),crossT:_rsvVal("reserveCrossTension"+s)});
+  });
+  return list;
+}
+function rsvStringInfoOf(o){
+  return o.hybrid?("메인 "+o.main+" "+o.mainT+" / 크로스 "+o.cross+" "+o.crossT):(o.string+" "+o.tension);
+}
+function rsvRenumber(){
+  var has=_rsvExtraIds.length>0;
+  var t2=_rsvEl("rsvTitle2"),t3=_rsvEl("rsvTitle3");
+  if(t2)t2.textContent=has?"라켓 1":"라켓";
+  if(t3)t3.textContent=has?"라켓 1 스트링":"스트링";
+  _rsvExtraIds.forEach(function(n,i){var e=_rsvEl("rsvXTitle_"+n);if(e)e.textContent="🎾 라켓 "+(i+2)});
+  var btn=document.querySelector("#stringReserveModal .rv-add");
+  if(btn)btn.textContent=has?("➕ 라켓 더 추가하기 (지금 "+(_rsvExtraIds.length+1)+"자루)"):"➕ 라켓 추가하기 (여러 자루 같이 예약)";
+}
+function rsvAddRacket(){
+  if(_rsvExtraIds.length+1>=RSV_MAX_RACKETS){showToast("⚠️ 한 번에 최대 "+RSV_MAX_RACKETS+"자루까지 예약할 수 있어요");return}
+  _rsvExtraSeq++;
+  var n=_rsvExtraSeq,s="_"+n;
+  _rsvExtraIds.push(n);
+  var picker='<button type="button" class="sp-open" onclick="openStringPicker(\'ID\')"><span class="sp-open-ico">📋</span><span class="sp-open-txt">스트링 목록에서 고르기</span><span class="sp-open-arrow">›</span></button>';
+  var html=''
+   +'<div class="rv-extra-head"><span class="rv-extra-title" id="rsvXTitle'+s+'">🎾 라켓</span><button type="button" class="rv-extra-del" onclick="rsvRemoveRacket('+n+')">✕ 빼기</button></div>'
+   +'<label class="rv-f"><span class="rv-l">라켓 브랜드 · 모델 <em class="rv-req">필수</em></span><input id="reserveRacket'+s+'" type="text" placeholder="예) 윌슨 블레이드 98"></label>'
+   +'<label class="rv-f"><span class="rv-l">패턴 <em class="rv-opt">선택</em></span><input id="reservePattern'+s+'" type="text" placeholder="예) 16x19"></label>'
+   +'<label class="rv-switch"><span class="rv-switch-text"><b>하이브리드 스트링</b><small>메인(세로)과 크로스(가로)를 다르게 할 때 켜세요</small></span><input id="reserveHybrid'+s+'" type="checkbox" onchange="rsvToggleHybridX('+n+')"></label>'
+   +'<div id="reserveNormal'+s+'" class="rv-col" style="display:flex;flex-direction:column;">'
+   +  '<label class="rv-f"><span class="rv-l">스트링 <em class="rv-req">필수</em></span><input id="reserveString'+s+'" oninput="updateReservePrice()" type="text" placeholder="직접 입력 가능"></label>'
+   +  picker.replace('ID','reserveString'+s)
+   +  '<label class="rv-f"><span class="rv-l">텐션 (lb) <em class="rv-req">필수</em></span><input id="reserveTension'+s+'" type="text" placeholder="예) 52 / 24"></label>'
+   +'</div>'
+   +'<div id="reserveHybridWrap'+s+'" class="rv-col" style="display:none;flex-direction:column;gap:12px;">'
+   +  '<div class="rv-block rv-block-main"><div class="rv-block-title">메인 <small>세로줄</small></div>'
+   +    '<label class="rv-f"><span class="rv-l">메인 스트링 <em class="rv-req">필수</em></span><input id="reserveMainString'+s+'" oninput="updateReservePrice()" type="text" placeholder="직접 입력 가능"></label>'
+   +    picker.replace('ID','reserveMainString'+s)
+   +    '<label class="rv-f"><span class="rv-l">메인 텐션 (lb) <em class="rv-req">필수</em></span><input id="reserveMainTension'+s+'" type="text" placeholder="예) 52"></label>'
+   +  '</div>'
+   +  '<div class="rv-block rv-block-cross"><div class="rv-block-title">크로스 <small>가로줄</small></div>'
+   +    '<label class="rv-f"><span class="rv-l">크로스 스트링 <em class="rv-req">필수</em></span><input id="reserveCrossString'+s+'" oninput="updateReservePrice()" type="text" placeholder="직접 입력 가능"></label>'
+   +    picker.replace('ID','reserveCrossString'+s)
+   +    '<label class="rv-f"><span class="rv-l">크로스 텐션 (lb) <em class="rv-req">필수</em></span><input id="reserveCrossTension'+s+'" type="text" placeholder="예) 22"></label>'
+   +  '</div>'
+   +'</div>';
+  var div=document.createElement("div");
+  div.className="rv-extra";div.id="reserveExtra"+s;div.innerHTML=html;
+  var wrap=_rsvEl("reserveExtraWrap");if(wrap)wrap.appendChild(div);
+  rsvRenumber();updateReservePrice();
+  setTimeout(function(){try{div.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},50);
+}
+function rsvRemoveRacket(n){
+  var i=_rsvExtraIds.indexOf(n);if(i<0)return;
+  _rsvExtraIds.splice(i,1);
+  var d=_rsvEl("reserveExtra_"+n);if(d&&d.parentNode)d.parentNode.removeChild(d);
+  rsvRenumber();updateReservePrice();
+}
+function rsvToggleHybridX(n){
+  var s="_"+n,c=_rsvEl("reserveHybrid"+s),on=!!(c&&c.checked);
+  var a=_rsvEl("reserveNormal"+s),b=_rsvEl("reserveHybridWrap"+s);
+  if(a)a.style.display=on?"none":"flex";
+  if(b)b.style.display=on?"flex":"none";
+  updateReservePrice();
+}
+function _rsvCalcOne(o){
+  if(!o.hybrid){
+    if(!o.string)return {state:"empty"};
+    var p=_rsvPriceOf(o.string);
     if(p==null)return {state:"unknown"};
     return {state:"ok",hybrid:false,total:p,lines:[["스트링 + 공임",p]],text:"스트링+공임"};
   }
-  var ms=g("reserveMainString"), cs=g("reserveCrossString");
-  if(!ms&&!cs)return {state:"empty"};
-  if(!ms||!cs)return {state:"partial"};
-  var mp=_rsvPriceOf(ms), cp=_rsvPriceOf(cs);
+  if(!o.main&&!o.cross)return {state:"empty"};
+  if(!o.main||!o.cross)return {state:"partial"};
+  var mp=_rsvPriceOf(o.main), cp=_rsvPriceOf(o.cross);
   if(mp==null||cp==null)return {state:"unknown"};
   var mh=Math.round(mp/2), ch=Math.round(cp/2);
   var total=mh+ch+RSV_HYBRID_FEE;
   return {state:"ok",hybrid:true,total:total,
     lines:[["메인 ("+_rsvWon(mp)+"의 절반)",mh],["크로스 ("+_rsvWon(cp)+"의 절반)",ch],["하이브리드 추가금",RSV_HYBRID_FEE]],
     text:"메인 "+_rsvWon(mh)+" + 크로스 "+_rsvWon(ch)+" + 하이브리드 "+_rsvWon(RSV_HYBRID_FEE)};
+}
+function calcReservePrice(){
+  var all=rsvGetRackets();
+  if(all.length===1)return _rsvCalcOne(all[0]);
+  var rs=all.map(_rsvCalcOne);
+  if(rs.every(function(r){return r.state==="empty"}))return {state:"empty"};
+  if(rs.some(function(r){return r.state==="empty"||r.state==="partial"}))return {state:"partial",multi:true};
+  if(rs.some(function(r){return r.state==="unknown"}))return {state:"unknown"};
+  var total=0,lines=[];
+  rs.forEach(function(r,i){total+=r.total;r.lines.forEach(function(l){lines.push(["라켓 "+(i+1)+" · "+l[0],l[1]])})});
+  return {state:"ok",hybrid:false,multi:true,count:rs.length,total:total,lines:lines,text:"라켓 "+rs.length+"자루 · 스트링+공임"};
 }
 var RSV_LABOR_FEE=12000;
 function rsvCouponInfo(total){
@@ -3467,11 +3568,11 @@ function updateReservePrice(){
   if(pay)pay.style.display="none";
   if(r.state==="empty"){box.style.display="none";body.innerHTML="";return}
   box.style.display="block";
-  if(r.state==="partial"){body.innerHTML='<div class="rv-price-note" style="margin-top:0">메인과 크로스를 모두 고르면 금액이 나와요.</div>';return}
+  if(r.state==="partial"){body.innerHTML='<div class="rv-price-note" style="margin-top:0">'+(r.multi?"모든 라켓의 스트링을 고르면 금액이 나와요.":"메인과 크로스를 모두 고르면 금액이 나와요.")+'</div>';return}
   if(r.state==="unknown"){body.innerHTML='<div class="rv-price-note" style="margin-top:0">목록에 없는 스트링이라 금액을 자동으로 계산할 수 없어요. 예약을 보낼 때 문의해 주세요.</div>';return}
   var cp=rsvCouponInfo(r.total);
   var html=r.lines.map(function(l){return '<div class="rv-price-line"><span>'+escHtml(l[0])+'</span><span>'+_rsvWon(l[1])+'</span></div>'}).join("");
-  var final=r.total, note="입금 계좌는 아래에 있어요.", pnoteTxt=r.hybrid?"하이브리드 금액이에요":"";
+  var final=r.total, note="입금 계좌는 아래에 있어요.", pnoteTxt=r.hybrid?"하이브리드 금액이에요":(r.multi?("라켓 "+r.count+"자루 합계예요"):"");
   if(cp&&cp.unknown){note="🎟️ 쿠폰 정보를 불러오는 중이에요. 잠시 후 금액이 바뀔 수 있어요.";pnoteTxt="쿠폰 적용 전 금액이에요"}
   else if(cp){
     final=r.total-cp.d;
@@ -3716,9 +3817,41 @@ function openWorkDoneReplyModal(){
   document.querySelectorAll("#wdMethodChips .reserve-date-chip").forEach(function(b){b.classList.toggle("selected",b.dataset.m==="locker")});
   document.querySelectorAll("#wdTplChips .reserve-date-chip").forEach(function(b){b.classList.toggle("selected",b.dataset.t==="0")});
   document.getElementById("wdPwWrap").style.display="block";
+  wdPhotoClear();
   wdSyncType();wdRefresh(true);
   document.getElementById("workDoneReplyModal").classList.add("open");
   wdLoadList();
+}
+/* 라켓 사진: 저장하지 않고 이 화면 메모리에만 잠깐 들고 있어요 */
+var _wdPhoto=null;
+function wdPhotoPick(inp){
+  var f=inp.files&&inp.files[0];
+  if(!f)return;
+  var url=URL.createObjectURL(f);
+  var im=new Image();
+  im.onload=function(){
+    try{
+      var MAX=1200,w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,MAX/Math.max(w,h));
+      var cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round(w*r));cv.height=Math.max(1,Math.round(h*r));
+      cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+      _wdPhoto=cv;
+      document.getElementById("wdPhotoImg").src=cv.toDataURL("image/jpeg",.85);
+      document.getElementById("wdPhotoPrev").style.display="block";
+      document.getElementById("wdPhotoBtn").textContent="📷 사진 바꾸기";
+      showToast("📷 사진을 넣었어요");
+    }catch(e){showToast("사진을 불러오지 못했어요")}
+    URL.revokeObjectURL(url);
+  };
+  im.onerror=function(){URL.revokeObjectURL(url);showToast("이 사진은 열 수 없어요. 다른 사진을 골라 주세요")};
+  im.src=url;
+  inp.value="";
+}
+function wdPhotoClear(){
+  _wdPhoto=null;
+  var pv=document.getElementById("wdPhotoPrev");if(pv)pv.style.display="none";
+  var im=document.getElementById("wdPhotoImg");if(im)im.removeAttribute("src");
+  var b=document.getElementById("wdPhotoBtn");if(b)b.textContent="📷 사진 넣기 (카메라 / 앨범)";
 }
 function wdGetText(){
   var t=(document.getElementById("wdMsg").value||"").trim();
@@ -3735,7 +3868,7 @@ function wdBuildCard(t){
     var locker=_wdMethod==="locker";
     var r=[["성함",name?name+" 님":"고객님"],["작업","스트링 교체 완료"],["받는 방법",locker?"보관함에 넣어둠":"매장에서 수령"]];
     if(locker)r.push(["보관함 비번",pw]);
-    return {rows:r,memo:"",priceRows:[],total:null,subtitle:"작업 완료 안내",footer:"믿고 맡겨주셔서 감사합니다 · 니지스트링 010-7278-7660"};
+    return {rows:r,memo:"",priceRows:[],total:null,subtitle:"작업 완료 안내",footer:"믿고 맡겨주셔서 감사합니다 · 니지스트링 010-7278-7660",photo:_wdPhoto};
   }
   var x=_wdItems.filter(function(i){return i.id===_wdSelId})[0]||null;
   var saved=null;
@@ -3754,7 +3887,7 @@ function wdBuildCard(t){
     if(_wdInfo.str)rows.push(["스트링",_wdInfo.str]);
     if(x&&x.wantDate)rows.push(["완료 희망일",x.wantDate]);
   }
-  return {rows:rows,memo:memo,priceRows:priceRows,total:total,subtitle:"스트링 교체 접수증",footer:"맡겨주셔서 감사합니다 · 니지스트링 010-7278-7660"};
+  return {rows:rows,memo:memo,priceRows:priceRows,total:total,subtitle:"스트링 교체 접수증",footer:"맡겨주셔서 감사합니다 · 니지스트링 010-7278-7660",photo:_wdPhoto};
 }
 /* 문자: 접수증/완료 안내를 이미지로 보내요 (이미지가 안 되면 글로 문자앱이 열려요) */
 function wdSendSMS(){
@@ -3766,7 +3899,7 @@ function wdSendSMS(){
   var card=wdBuildCard(t);
   var sid=_wdSelId,sty=_wdType;
   showToast("📤 공유창에서 문자 앱 → 손님을 골라 보내세요");
-  rsvSendAsImage(card,oldWay).then(function(ok){if(ok)wdAfterSend(sid,sty)});
+  rsvSendAsImage(card,oldWay).then(function(ok){if(ok){wdPhotoClear();wdAfterSend(sid,sty)}});
 }
 /* 카카오톡: 이미지가 공유창에 떠요. 카톡 → 손님을 고르세요 */
 function wdSendKakao(){
@@ -3778,7 +3911,7 @@ function wdSendKakao(){
   var card=wdBuildCard(t);
   var sid=_wdSelId,sty=_wdType;
   showToast("📤 공유창에서 카카오톡 → 손님을 골라 보내세요");
-  rsvSendAsImage(card,oldWay).then(function(ok){if(ok)wdAfterSend(sid,sty)});
+  rsvSendAsImage(card,oldWay).then(function(ok){if(ok){wdPhotoClear();wdAfterSend(sid,sty)}});
 }
 function wdCopy(){
   var t=wdGetText();if(!t)return;
@@ -3795,40 +3928,54 @@ function nijiSaveReservation(text,card){
     var now=Date.now();
     if(text===_lastResSaveText&&now-_lastResSaveAt<120000)return;
     var v=function(id){var e=document.getElementById(id);return e?e.value.trim():""};
-    var hybrid=!!(document.getElementById("reserveHybrid")&&document.getElementById("reserveHybrid").checked);
-    var si=hybrid?("메인 "+v("reserveMainString")+" "+v("reserveMainTension")+" / 크로스 "+v("reserveCrossString")+" "+v("reserveCrossTension")):(v("reserveString")+" "+v("reserveTension"));
-    var rec={uid:window._userId,name:v("reserveName"),phone:v("reservePhone"),sport:v("reserveSport"),racket:v("reserveRacket"),stringInfo:si.trim(),visitType:v("reserveVisitType"),locker:v("reserveLockerInfo"),wantDate:v("reserveDate"),text:text,createdAt:now,status:"pending"};
+    var rk=rsvGetRackets(), multi=rk.length>1;
+    var si=multi?rk.map(function(o){return "["+o.no+"] "+rsvStringInfoOf(o)}).join("  "):rsvStringInfoOf(rk[0]);
+    var racketTxt=multi?rk.map(function(o){return o.racket}).join(" + "):rk[0].racket;
+    var rec={uid:window._userId,name:v("reserveName"),phone:v("reservePhone"),sport:v("reserveSport"),racket:racketTxt,racketCount:rk.length,stringInfo:si.trim(),visitType:v("reserveVisitType"),locker:v("reserveLockerInfo"),wantDate:v("reserveDate"),text:text,createdAt:now,status:"pending"};
     try{if(card&&card.rows)rec.card=JSON.stringify({rows:card.rows,memo:card.memo||"",priceRows:card.priceRows||[],total:(card.total==null?null:card.total)})}catch(e){}
     _lastResSaveText=text;_lastResSaveAt=now;
     window._firebaseDB.ref("reservations").push(rec).catch(function(e){console.warn("reservation save fail",e)});
   }catch(e){console.warn("reservation save error",e)}
 }
+function _rsvRacketLines(o,multi){
+  var pre=multi?("라켓 "+o.no+": "):"";
+  var out=[];
+  if(multi){out.push("━━ 라켓 "+o.no+" ━━");out.push("🏷️ 라켓: "+o.racket)}
+  if(o.hybrid){
+    if(!o.main||!o.mainT||!o.cross||!o.crossT){alert(pre+"하이브리드 스트링은 메인/크로스 스트링과 각각의 텐션을 입력해 주세요.");return null}
+    out.push("🧵 스트링: 하이브리드");
+    out.push("  ▪ 메인(세로): "+o.main+" / "+o.mainT);
+    out.push("  ▪ 크로스(가로): "+o.cross+" / "+o.crossT);
+  }else{
+    if(!o.string||!o.tension){alert(pre+"스트링과 텐션을 입력해 주세요.");return null}
+    out.push("🧵 스트링: "+o.string);
+    out.push("🎯 텐션: "+o.tension);
+  }
+  if(o.pattern)out.push("📐 패턴: "+o.pattern);
+  return out;
+}
 function getStringReserveText(){
   var v=function(id){var e=document.getElementById(id);return e?e.value.trim():""};
-  var name=v("reserveName"), phone=v("reservePhone"), sport=v("reserveSport"), racket=v("reserveRacket");
-  var date=v("reserveDate"), memo=v("reserveMemo"), pattern=v("reservePattern");
+  var name=v("reserveName"), phone=v("reservePhone"), sport=v("reserveSport");
+  var date=v("reserveDate"), memo=v("reserveMemo");
   var visitType=v("reserveVisitType"), lockerInfo=v("reserveLockerInfo");
-  if(!name||!phone||!racket||!date){alert("성함, 연락처, 라켓 브랜드/모델, 작업 완료 희망일을 입력해 주세요.");return null}
+  var rk=rsvGetRackets(), multi=rk.length>1;
+  var missRacket=rk.some(function(o){return !o.racket});
+  if(!name||!phone||missRacket||!date){alert((multi&&name&&phone&&date&&missRacket)?"모든 라켓의 브랜드/모델을 입력해 주세요.":"성함, 연락처, 라켓 브랜드/모델, 작업 완료 희망일을 입력해 주세요.");return null}
   if(!visitType){alert("라켓 전달 방법(매장 방문 / 보관함)을 선택해 주세요.");return null}
   var fmtPhone=function(x){var d=String(x).replace(/[^0-9]/g,"");if(d.length===11)return d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7);if(d.length===10)return d.slice(0,3)+"-"+d.slice(3,6)+"-"+d.slice(6);return x};
   var fmtDate=function(x){var m=String(x).match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return x;var dt=new Date(+m[1],+m[2]-1,+m[3]);return (+m[2])+"월 "+(+m[3])+"일 ("+"일월화수목금토".charAt(dt.getDay())+")"};
-  var lines=["📋 [NIJI STRING 스트링 교체 예약]","","👤 성함: "+name,"📞 연락처: "+fmtPhone(phone),"","🎾 종목: "+sport,"🏷️ 라켓: "+racket];
+  var lines=["📋 [NIJI STRING 스트링 교체 예약]","","👤 성함: "+name,"📞 연락처: "+fmtPhone(phone),"","🎾 종목: "+sport];
+  if(multi)lines.push("🏷️ 라켓: "+rk.length+"자루");
+  else lines.push("🏷️ 라켓: "+rk[0].racket);
   lines.push("🚪 전달 방법: "+visitType+(lockerInfo?" ("+lockerInfo+")":""));
   lines.push("");
-  var hybrid=!!(document.getElementById("reserveHybrid")&&document.getElementById("reserveHybrid").checked);
-  if(hybrid){
-    var ms=v("reserveMainString"), mt=v("reserveMainTension"), cs=v("reserveCrossString"), ct=v("reserveCrossTension");
-    if(!ms||!mt||!cs||!ct){alert("하이브리드 스트링은 메인/크로스 스트링과 각각의 텐션을 입력해 주세요.");return null}
-    lines.push("🧵 스트링: 하이브리드");
-    lines.push("  ▪ 메인(세로): "+ms+" / "+mt);
-    lines.push("  ▪ 크로스(가로): "+cs+" / "+ct);
-  }else{
-    var string=v("reserveString"), tension=v("reserveTension");
-    if(!string||!tension){alert("스트링과 텐션을 입력해 주세요.");return null}
-    lines.push("🧵 스트링: "+string);
-    lines.push("🎯 텐션: "+tension);
+  for(var i=0;i<rk.length;i++){
+    var part=_rsvRacketLines(rk[i],multi);
+    if(!part)return null;
+    part.forEach(function(x){lines.push(x)});
+    if(multi&&i<rk.length-1)lines.push("");
   }
-  if(pattern)lines.push("📐 패턴: "+pattern);
   var pr=calcReservePrice();
   if(pr.state==="ok"){var pc=rsvCouponInfo(pr.total);lines.push("");
     if(pc&&!pc.unknown)lines.push("💰 예상 금액: "+_rsvWon(pr.total-pc.d)+" (쿠폰 적용 · 원래 "+_rsvWon(pr.total)+" − "+_rsvWon(pc.d)+")");
@@ -4044,22 +4191,32 @@ function rsvBuildCardData(){
   var fmtPhone=function(x){var d=String(x).replace(/[^0-9]/g,"");if(d.length===11)return d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7);if(d.length===10)return d.slice(0,3)+"-"+d.slice(3,6)+"-"+d.slice(6);return x};
   var fmtDate=function(x){var m=String(x).match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return x;var dt=new Date(+m[1],+m[2]-1,+m[3]);return m[1]+"-"+m[2]+"-"+m[3]+" ("+"일월화수목금토".charAt(dt.getDay())+")"};
   var rows=[];
+  var rk=rsvGetRackets(), multi=rk.length>1;
   rows.push(["성함",v("reserveName")]);
   rows.push(["연락처",fmtPhone(v("reservePhone"))]);
   rows.push(["종목",v("reserveSport")]);
-  rows.push(["라켓",v("reserveRacket")]);
   var lk=v("reserveLockerInfo");
-  rows.push(["전달 방법",v("reserveVisitType")+(lk?" ("+lk+")":"")]);
-  var hy=document.getElementById("reserveHybrid");
-  if(hy&&hy.checked){
-    rows.push(["스트링","하이브리드"]);
-    rows.push(["메인(세로)",v("reserveMainString")+" / "+v("reserveMainTension")]);
-    rows.push(["크로스(가로)",v("reserveCrossString")+" / "+v("reserveCrossTension")]);
+  if(!multi){
+    var o=rk[0];
+    rows.push(["라켓",o.racket]);
+    rows.push(["전달 방법",v("reserveVisitType")+(lk?" ("+lk+")":"")]);
+    if(o.hybrid){
+      rows.push(["스트링","하이브리드"]);
+      rows.push(["메인(세로)",o.main+" / "+o.mainT]);
+      rows.push(["크로스(가로)",o.cross+" / "+o.crossT]);
+    }else{
+      rows.push(["스트링",o.string]);
+      rows.push(["텐션",o.tension]);
+    }
+    if(o.pattern)rows.push(["패턴",o.pattern]);
   }else{
-    rows.push(["스트링",v("reserveString")]);
-    rows.push(["텐션",v("reserveTension")]);
+    rows.push(["전달 방법",v("reserveVisitType")+(lk?" ("+lk+")":"")]);
+    rk.forEach(function(o){
+      rows.push(["라켓 "+o.no,o.racket+(o.pattern?" ("+o.pattern+")":"")]);
+      if(o.hybrid)rows.push(["스트링 "+o.no,"메인 "+o.main+" "+o.mainT+" · 크로스 "+o.cross+" "+o.crossT]);
+      else rows.push(["스트링 "+o.no,o.string+" / "+o.tension]);
+    });
   }
-  var pt=v("reservePattern"); if(pt)rows.push(["패턴",pt]);
   rows.push(["완료 희망일",fmtDate(v("reserveDate"))]);
   var priceRows=[],total=null,coupons=[];
   try{
@@ -4119,6 +4276,21 @@ function rsvDrawCard(data){
           lines.forEach(function(ln,i){ctx.fillText(ln,valX,y+i*27)})}
         y+=Math.max(1,lines.length)*27+13;
       });
+      if(data.photo){
+        var ph=data.photo,maxPW=W-PAD*2,maxPH=380;
+        var sc2=Math.min(maxPW/ph.width,maxPH/ph.height);
+        var dw=Math.round(ph.width*sc2),dh=Math.round(ph.height*sc2);
+        var py=y-4,px=Math.round((W-dw)/2);
+        if(draw){
+          ctx.save();ctx.beginPath();
+          if(ctx.roundRect)ctx.roundRect(px,py,dw,dh,14);else ctx.rect(px,py,dw,dh);
+          ctx.clip();ctx.drawImage(ph,px,py,dw,dh);ctx.restore();
+          ctx.strokeStyle="#e6dfd2";ctx.lineWidth=2;ctx.beginPath();
+          if(ctx.roundRect)ctx.roundRect(px,py,dw,dh,14);else ctx.rect(px,py,dw,dh);
+          ctx.stroke();
+        }
+        y=py+dh+30;
+      }
       if(data.memo){
         y+=6;
         var ml=wrap(data.memo,W-PAD*2-40,"400 18px "+FONT);
