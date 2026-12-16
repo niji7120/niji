@@ -4531,7 +4531,7 @@ function draw(){
   var n=Object.keys(m).filter(function(u){return sel[u]}).length;
   box.innerHTML='<div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">오늘 나온 사람을 눌러 주세요 ('+n+'명)</div><div style="display:flex;flex-wrap:wrap;gap:6px;">'+
   Object.keys(m).map(function(u){return '<button type="button" data-u="'+esc(u)+'" onclick="tmPick(this.dataset.u)" style="padding:10px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid var(--accent);background:'+(sel[u]?"var(--accent)":"var(--surface)")+';color:'+(sel[u]?"#16241c":"var(--text)")+';">'+(sel[u]?"✓ ":"")+esc(m[u])+'</button>'}).join("")+
-  '</div><button type="button" onclick="tmMake()" style="'+btn+'border:none;background:var(--accent);color:#16241c;">팀 짜기 / 다시 짜기</button><div id="tmOut"></div>';
+  '</div><div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;font-weight:800;">오늘 게임 수<button type="button" onclick="tmCount(-1)" aria-label="게임 수 줄이기" style="width:44px;height:44px;font-size:1.3rem;border-radius:10px;">−</button><span id="tmN">'+want+'경기</span><button type="button" onclick="tmCount(1)" aria-label="게임 수 늘리기" style="width:44px;height:44px;font-size:1.3rem;border-radius:10px;">＋</button></div><button type="button" onclick="tmMake()" style="'+btn+'border:none;background:var(--accent);color:#16241c;">팀 짜기 / 다시 짜기</button><div id="tmOut"></div>';
 }
 window.tmToggle=function(){
   var box=document.getElementById("tmBox");if(!box||!room())return;
@@ -4540,28 +4540,42 @@ window.tmToggle=function(){
   box.style.display="block";draw();
 };
 window.tmPick=function(u){sel[u]=!sel[u];draw()};
+var want=2;
+window.tmCount=function(d){want=Math.min(20,Math.max(1,want+d));document.getElementById("tmN").textContent=want+"경기";document.getElementById("tmOut").innerHTML=""};
 window.tmMake=function(){
   var r=room(),m=r.members||{},out=document.getElementById("tmOut");
   var list=shuffle(Object.keys(m).filter(function(u){return sel[u]}));
   if(list.length<4){out.innerHTML='<div style="margin-top:8px;text-align:center;">4명 이상 눌러 주세요.</div>';return}
-  var rest=null;
-  if(list.length%2){
-    var today=getTodayStr(),cnt={};
-    Object.keys(r.matches||{}).forEach(function(k){var g=r.matches[k];if(g&&g.date===today)[].concat(g.teamA||[],g.teamB||[]).forEach(function(u){cnt[u]=(cnt[u]||0)+1})});
-    rest=list.slice().sort(function(a,b){return(cnt[b]||0)-(cnt[a]||0)})[0];
-    list.splice(list.indexOf(rest),1);
-  }
   var rank={};
   crsComputeStats(r,"monthly",crGetPrevMonth(getTodayStr().slice(0,7))).rows.filter(function(x){return x.total>0}).forEach(function(x,i){rank[x.uid]=i+1});
   list.sort(function(a,b){return(rank[a]||999)-(rank[b]||999)});
-  var k=list.length/2,low=shuffle(list.slice(k));
-  var teams=list.slice(0,k).map(function(u,i){return[u,low[i]]});
-  var pairs=[];
-  if(k===3)pairs=[[0,1],[0,2],[1,2]];else{for(var i=0;i+1<k;i+=2)pairs.push([i,i+1]);if(k%2)pairs.push([k-1,0])}
-  games=pairs.map(function(p){return teams[p[0]].concat(teams[p[1]])});
-  function nm(u){return esc(m[u])}
-  out.innerHTML=games.map(function(g,i){return '<div style="margin-top:10px;padding:10px;border-radius:10px;background:var(--surface);text-align:center;"><div style="font-size:0.75rem;color:var(--text-muted);">경기 '+(i+1)+'</div><div style="font-weight:800;margin:4px 0;">'+nm(g[0])+' · '+nm(g[1])+'<br>vs<br>'+nm(g[2])+' · '+nm(g[3])+'</div><button type="button" onclick="tmUse('+i+')" style="'+btn+'border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);">결과 입력하기</button></div>'}).join("")+
-  (rest?'<div style="margin-top:8px;text-align:center;">😌 이번에 쉬는 사람: <b>'+nm(rest)+'</b></div>':"");
+  var seed={};list.slice(0,Math.floor(list.length/2)).forEach(function(u){if(rank[u])seed[u]=true});
+  var cnt={},mine={},partner={},today=getTodayStr();
+  list.forEach(function(u){cnt[u]=0;mine[u]=0});
+  Object.keys(r.matches||{}).forEach(function(k){var g=r.matches[k];if(g&&g.date===today)[].concat(g.teamA||[],g.teamB||[]).forEach(function(u){if(u in cnt)cnt[u]++})});
+  function key(a,b){return[a,b].sort().join("|")}
+  games=[];
+  for(var n=0;n<want;n++){
+    var best=null,N=list.length;
+    for(var a=0;a<N;a++)for(var b=a+1;b<N;b++)for(var c=b+1;c<N;c++)for(var d=c+1;d<N;d++){
+      var p=[list[a],list[b],list[c],list[d]];
+      var seeds=p.filter(function(u){return seed[u]}).length;
+      var base=p.reduce(function(t,u){return t+cnt[u]},0)*1000+Math.abs(seeds-2)*(seeds||Object.keys(seed).length?100:0);
+      [[0,3,1,2],[0,2,1,3],[0,1,2,3]].forEach(function(o,j){
+        var g=o.map(function(i){return p[i]});
+        var both=(seed[g[0]]&&seed[g[1]]?1:0)+(seed[g[2]]&&seed[g[3]]?1:0);
+        var score=base+both*50+((partner[key(g[0],g[1])]||0)+(partner[key(g[2],g[3])]||0))*10+j+Math.random()*3;
+        if(!best||score<best.score)best={score:score,g:g};
+      });
+    }
+    var g=best.g;games.push(g);
+    g.forEach(function(u){cnt[u]++;mine[u]++});
+    [key(g[0],g[1]),key(g[2],g[3])].forEach(function(k){partner[k]=(partner[k]||0)+1});
+  }
+  function nm(u){return(seed[u]?"⭐":"")+esc(m[u])}
+  out.innerHTML='<div style="margin-top:8px;font-size:0.75rem;color:var(--text-muted);text-align:center;">'+(Object.keys(seed).length?"⭐ = 시드 (지난달 순위 위쪽)":"지난달 기록이 없어 시드 없이 섞었어요")+'</div>'+
+  games.map(function(g,i){return '<div style="margin-top:10px;padding:10px;border-radius:10px;background:var(--surface);text-align:center;"><div style="font-size:0.75rem;color:var(--text-muted);">경기 '+(i+1)+'</div><div style="font-weight:800;margin:4px 0;">'+nm(g[0])+' · '+nm(g[1])+'<br>vs<br>'+nm(g[2])+' · '+nm(g[3])+'</div><button type="button" onclick="tmUse('+i+')" style="'+btn+'border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);">결과 입력하기</button></div>'}).join("")+
+  '<div style="margin-top:8px;font-size:0.8rem;text-align:center;line-height:1.7;">'+list.map(function(u){return nm(u)+" "+mine[u]+"경기"}).join(" · ")+'</div>';
 };
 window.tmUse=function(i){
   var g=games[i],ids=["crsA1","crsA2","crsB1","crsB2"];if(!g||!room()||code!==room().code)return;
