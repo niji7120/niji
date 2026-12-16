@@ -4529,8 +4529,8 @@ var btn='width:100%;min-height:48px;border-radius:10px;font-weight:800;cursor:po
 function draw(){
   var box=document.getElementById("tmBox"),m=room().members||{};
   var n=Object.keys(m).filter(function(u){return sel[u]}).length;
-  box.innerHTML='<div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">오늘 나온 사람을 눌러 주세요 ('+n+'명)</div><div style="display:flex;flex-wrap:wrap;gap:6px;">'+
-  Object.keys(m).map(function(u){return '<button type="button" data-u="'+esc(u)+'" onclick="tmPick(this.dataset.u)" style="padding:10px 14px;border-radius:20px;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid var(--accent);background:'+(sel[u]?"var(--accent)":"var(--surface)")+';color:'+(sel[u]?"#16241c":"var(--text)")+';">'+(sel[u]?"✓ ":"")+esc(m[u])+'</button>'}).join("")+
+  box.innerHTML='<div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">오늘 나온 사람을 눌러 주세요 ('+n+'명)</div><div style="display:flex;gap:8px;margin-bottom:8px;"><button type="button" onclick="tmAll(true)" style="flex:1;min-height:40px;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);">전체 선택</button><button type="button" onclick="tmAll(false)" style="flex:1;min-height:40px;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);">전체 해제</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">'+
+  Object.keys(m).sort(function(a,b){return String(m[a]).localeCompare(String(m[b]),"ko")}).map(function(u){return '<button type="button" data-u="'+esc(u)+'" onclick="tmPick(this.dataset.u)" style="min-height:48px;padding:6px;border-radius:10px;overflow-wrap:anywhere;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid var(--accent);background:'+(sel[u]?"var(--accent)":"var(--surface)")+';color:'+(sel[u]?"#16241c":"var(--text)")+';">'+(sel[u]?"✓ ":"")+esc(m[u])+'</button>'}).join("")+
   '</div><div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;font-weight:800;">오늘 게임 수<button type="button" onclick="tmCount(-1)" aria-label="게임 수 줄이기" style="width:44px;height:44px;font-size:1.3rem;border-radius:10px;">−</button><span id="tmN">'+want+'경기</span><button type="button" onclick="tmCount(1)" aria-label="게임 수 늘리기" style="width:44px;height:44px;font-size:1.3rem;border-radius:10px;">＋</button></div><button type="button" onclick="tmMake()" style="'+btn+'border:none;background:var(--accent);color:#16241c;">팀 짜기 / 다시 짜기</button><div id="tmOut"></div>';
 }
 window.tmToggle=function(){
@@ -4540,6 +4540,7 @@ window.tmToggle=function(){
   box.style.display="block";draw();
 };
 window.tmPick=function(u){sel[u]=!sel[u];draw()};
+window.tmAll=function(v){Object.keys(room().members||{}).forEach(function(u){sel[u]=v});draw()};
 var want=2;
 window.tmCount=function(d){want=Math.min(20,Math.max(1,want+d));document.getElementById("tmN").textContent=want+"경기";document.getElementById("tmOut").innerHTML=""};
 window.tmMake=function(){
