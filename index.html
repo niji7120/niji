@@ -4521,7 +4521,7 @@ setInterval(function(){if(document.visibilityState==="visible")checkAll(true)},3
 <script>
 /* 공유랭킹: 오늘 팀 짜기 */
 (function(){
-var sel={},code="",games=[];
+var sel={},star={},manual=false,want=2,code="",games=[];
 function room(){return window._crsCurrentRoom}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -4529,19 +4529,20 @@ var btn='width:100%;min-height:48px;border-radius:10px;font-weight:800;cursor:po
 function draw(){
   var box=document.getElementById("tmBox"),m=room().members||{};
   var n=Object.keys(m).filter(function(u){return sel[u]}).length;
-  box.innerHTML='<div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">오늘 나온 사람을 눌러 주세요 ('+n+'명)</div><div style="display:flex;gap:8px;margin-bottom:8px;"><button type="button" onclick="tmAll(true)" style="flex:1;min-height:40px;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);">전체 선택</button><button type="button" onclick="tmAll(false)" style="flex:1;min-height:40px;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);">전체 해제</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">'+
-  Object.keys(m).sort(function(a,b){return String(m[a]).localeCompare(String(m[b]),"ko")}).map(function(u){return '<button type="button" data-u="'+esc(u)+'" onclick="tmPick(this.dataset.u)" style="min-height:48px;padding:6px;border-radius:10px;overflow-wrap:anywhere;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid var(--accent);background:'+(sel[u]?"var(--accent)":"var(--surface)")+';color:'+(sel[u]?"#16241c":"var(--text)")+';">'+(sel[u]?"✓ ":"")+esc(m[u])+'</button>'}).join("")+
+  box.innerHTML='<div style="display:flex;gap:8px;margin-bottom:8px;">'+[false,true].map(function(v){return '<button type="button" onclick="tmMode('+v+')" style="flex:1;min-height:44px;border-radius:10px;font-weight:800;font-family:inherit;cursor:pointer;border:1.5px solid var(--accent2);background:'+(manual===v?"var(--accent2)":"var(--surface)")+';color:'+(manual===v?"#16241c":"var(--text)")+';">'+(v?"⭐ 시드 직접":"시드 자동")+'</button>'}).join("")+'</div>'+(manual?'<div style="font-size:0.78rem;margin-bottom:8px;color:var(--text-muted);">한 번 누르면 ✓ 참석, 두 번 누르면 ⭐ 시드, 세 번 누르면 해제</div>':'')+'<div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">오늘 나온 사람을 눌러 주세요 ('+n+'명)</div><div style="display:flex;gap:8px;margin-bottom:8px;"><button type="button" onclick="tmAll(true)" style="flex:1;min-height:40px;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);">전체 선택</button><button type="button" onclick="tmAll(false)" style="flex:1;min-height:40px;border-radius:10px;font-weight:700;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);">전체 해제</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">'+
+  Object.keys(m).sort(function(a,b){return String(m[a]).localeCompare(String(m[b]),"ko")}).map(function(u){return '<button type="button" data-u="'+esc(u)+'" onclick="tmPick(this.dataset.u)" style="min-height:48px;padding:6px;border-radius:10px;overflow-wrap:anywhere;font-weight:700;cursor:pointer;font-family:inherit;border:1.5px solid var(--accent);background:'+(sel[u]?"var(--accent)":"var(--surface)")+';color:'+(sel[u]?"#16241c":"var(--text)")+';">'+(sel[u]?(manual&&star[u]?"⭐ ":"✓ "):"")+esc(m[u])+'</button>'}).join("")+
   '</div><div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;font-weight:800;">오늘 게임 수<button type="button" onclick="tmCount(-1)" aria-label="게임 수 줄이기" style="width:44px;height:44px;font-size:1.3rem;border-radius:10px;">−</button><span id="tmN">'+want+'경기</span><button type="button" onclick="tmCount(1)" aria-label="게임 수 늘리기" style="width:44px;height:44px;font-size:1.3rem;border-radius:10px;">＋</button></div><button type="button" onclick="tmMake()" style="'+btn+'border:none;background:var(--accent);color:#16241c;">팀 짜기 / 다시 짜기</button><div id="tmOut"></div>';
 }
 window.tmToggle=function(){
   var box=document.getElementById("tmBox");if(!box||!room())return;
   if(box.style.display!=="none"&&code===room().code){box.style.display="none";return}
-  if(code!==room().code){sel={};code=room().code}
+  if(code!==room().code){sel={};star={};code=room().code}
   box.style.display="block";draw();
 };
-window.tmPick=function(u){sel[u]=!sel[u];draw()};
-window.tmAll=function(v){Object.keys(room().members||{}).forEach(function(u){sel[u]=v});draw()};
-var want=2;
+window.tmPick=function(u){if(!sel[u]){sel[u]=true;star[u]=false}else if(manual&&!star[u])star[u]=true;else{sel[u]=false;star[u]=false}draw()};
+window.tmMode=function(v){manual=v;draw()};
+window.tmAll=function(v){if(!v)star={};Object.keys(room().members||{}).forEach(function(u){sel[u]=v});draw()};
+
 window.tmCount=function(d){want=Math.min(20,Math.max(1,want+d));document.getElementById("tmN").textContent=want+"경기";document.getElementById("tmOut").innerHTML=""};
 window.tmMake=function(){
   var r=room(),m=r.members||{},out=document.getElementById("tmOut");
@@ -4550,7 +4551,7 @@ window.tmMake=function(){
   var rank={};
   crsComputeStats(r,"monthly",crGetPrevMonth(getTodayStr().slice(0,7))).rows.filter(function(x){return x.total>0}).forEach(function(x,i){rank[x.uid]=i+1});
   list.sort(function(a,b){return(rank[a]||999)-(rank[b]||999)});
-  var seed={};list.slice(0,Math.floor(list.length/2)).forEach(function(u){if(rank[u])seed[u]=true});
+  var seed={};if(manual)list.forEach(function(u){if(star[u])seed[u]=true});else list.slice(0,Math.floor(list.length/2)).forEach(function(u){if(rank[u])seed[u]=true});
   var cnt={},mine={},partner={},today=getTodayStr();
   list.forEach(function(u){cnt[u]=0;mine[u]=0});
   Object.keys(r.matches||{}).forEach(function(k){var g=r.matches[k];if(g&&g.date===today)[].concat(g.teamA||[],g.teamB||[]).forEach(function(u){if(u in cnt)cnt[u]++})});
@@ -4574,7 +4575,7 @@ window.tmMake=function(){
     [key(g[0],g[1]),key(g[2],g[3])].forEach(function(k){partner[k]=(partner[k]||0)+1});
   }
   function nm(u){return(seed[u]?"⭐":"")+esc(m[u])}
-  out.innerHTML='<div style="margin-top:8px;font-size:0.75rem;color:var(--text-muted);text-align:center;">'+(Object.keys(seed).length?"⭐ = 시드 (지난달 순위 위쪽)":"지난달 기록이 없어 시드 없이 섞었어요")+'</div>'+
+  out.innerHTML='<div style="margin-top:8px;font-size:0.75rem;color:var(--text-muted);text-align:center;">'+(Object.keys(seed).length?(manual?"⭐ = 직접 고른 시드":"⭐ = 시드 (지난달 순위 위쪽)"):(manual?"고른 시드가 없어 그냥 섞었어요":"지난달 기록이 없어 시드 없이 섞었어요"))+'</div>'+
   games.map(function(g,i){return '<div style="margin-top:10px;padding:10px;border-radius:10px;background:var(--surface);text-align:center;"><div style="font-size:0.75rem;color:var(--text-muted);">경기 '+(i+1)+'</div><div style="font-weight:800;margin:4px 0;">'+nm(g[0])+' · '+nm(g[1])+'<br>vs<br>'+nm(g[2])+' · '+nm(g[3])+'</div><button type="button" onclick="tmUse('+i+')" style="'+btn+'border:1.5px solid var(--accent);background:var(--surface);color:var(--accent);">결과 입력하기</button></div>'}).join("")+
   '<div style="margin-top:8px;font-size:0.8rem;text-align:center;line-height:1.7;">'+list.map(function(u){return nm(u)+" "+mine[u]+"경기"}).join(" · ")+'</div>';
 };
